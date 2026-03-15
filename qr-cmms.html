@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0B1120">
+<title>QR-CMMS | Acute Automation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0B1120; --sidebar: #0F1629; --card: #141C2F; --card-hover: #1A2540;
+  --border: #1E2A45; --border-light: #2A3A5C;
+  --accent: #3B82F6; --accent-dark: #2563EB; --accent-glow: rgba(59,130,246,0.15);
+  --success: #10B981; --success-bg: rgba(16,185,129,0.12);
+  --warning: #F59E0B; --warning-bg: rgba(245,158,11,0.12);
+  --danger: #EF4444; --danger-bg: rgba(239,68,68,0.12);
+  --info: #6366F1; --info-bg: rgba(99,102,241,0.12);
+  --text: #E2E8F0; --text-muted: #94A3B8; --text-dim: #64748B;
+  --white: #FFFFFF;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'DM Sans', 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); overflow: hidden; height: 100vh; }
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border-light); }
+input, select, button { font-family: inherit; }
+input::placeholder { color: var(--text-dim); }
+
+/* Layout */
+.app { display: flex; height: 100vh; }
+.sidebar { width: 220px; background: var(--sidebar); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; transition: width 0.2s; overflow: hidden; }
+.sidebar.collapsed { width: 64px; }
+.sidebar-header { padding: 20px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10; cursor: pointer; }
+.sidebar.collapsed .sidebar-header { padding: 20px 12px; }
+.logo-icon { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, var(--accent), var(--accent-dark)); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--white); font-size: 14px; font-weight: 800; }
+.logo-text { white-space: nowrap; }
+.logo-text .title { font-size: 14px; font-weight: 700; color: var(--text); }
+.logo-text .sub { font-size: 10px; color: var(--text-dim); }
+.sidebar.collapsed .logo-text, .sidebar.collapsed .nav-label, .sidebar.collapsed .user-info { display: none; }
+
+.nav { flex: 1; padding: 12px 8px; display: flex; flex-direction: column; gap: 4; }
+.nav-btn { display: flex; align-items: center; gap: 10; padding: 10px 12px; border-radius: 8px; border: none; background: transparent; color: var(--text-muted); cursor: pointer; font-size: 13px; font-weight: 400; text-align: left; width: 100%; transition: all 0.15s; }
+.sidebar.collapsed .nav-btn { padding: 10px 14px; justify-content: center; }
+.nav-btn:hover { background: var(--card-hover); }
+.nav-btn.active { background: var(--accent-glow); color: var(--accent); font-weight: 600; }
+.nav-btn .icon { flex-shrink: 0; opacity: 0.6; display: flex; }
+.nav-btn.active .icon { opacity: 1; }
+
+.sidebar-footer { padding: 12px 8px; border-top: 1px solid var(--border); }
+.user-row { display: flex; align-items: center; gap: 10; padding: 8px 12px; }
+.sidebar.collapsed .user-row { padding: 8px 14px; justify-content: center; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--accent-glow); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--accent); }
+
+.main { flex: 1; overflow: auto; padding: 28px; }
+
+/* Components */
+.page-title { font-size: 24px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.page-sub { color: var(--text-muted); font-size: 14px; margin-bottom: 0; }
+.section-gap { margin-bottom: 24px; }
+
+.kpi-row { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+.kpi-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px 24px; flex: 1; min-width: 170px; position: relative; overflow: hidden; }
+.kpi-card .orb { position: absolute; top: -10px; right: -10px; width: 80px; height: 80px; border-radius: 50%; opacity: 0.08; }
+.kpi-label { font-size: 12px; color: var(--text-muted); font-weight: 500; letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 8px; }
+.kpi-value { font-size: 32px; font-weight: 700; color: var(--text); line-height: 1; }
+.kpi-sub { font-size: 12px; margin-top: 6px; font-weight: 500; }
+
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 16px; }
+.card-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+.card-header h3 { font-size: 15px; font-weight: 600; color: var(--text); }
+.card-header .link { background: none; border: none; font-size: 12px; color: var(--accent); cursor: pointer; font-weight: 500; }
+
+table { width: 100%; border-collapse: collapse; }
+th { padding: 10px 16px; text-align: left; font-size: 11px; font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); }
+td { padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 13px; }
+tr.clickable { cursor: pointer; }
+tr.clickable:hover { background: var(--card-hover); }
+
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.3px; white-space: nowrap; }
+.badge .dot { width: 6px; height: 6px; border-radius: 50%; }
+.priority-badge { padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+
+.btn { padding: 8px 18px; border-radius: 8px; border: none; font-size: 13px; font-weight: 600; cursor: pointer; transition: opacity 0.15s; }
+.btn:hover { opacity: 0.85; }
+.btn-primary { background: var(--accent); color: var(--white); }
+.btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-muted); }
+.btn-sm { padding: 4px 10px; font-size: 12px; border-radius: 6px; }
+
+.search-box { position: relative; }
+.search-box input { padding: 8px 12px 8px 32px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 13px; outline: none; width: 200px; }
+.search-box svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); }
+
+.filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+.filter-btn { padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); font-size: 12px; font-weight: 500; cursor: pointer; text-transform: capitalize; }
+.filter-btn.active { border-color: var(--accent); background: var(--accent-glow); color: var(--accent); }
+
+.grid { display: grid; gap: 14px; }
+.grid-assets { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+.grid-team { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+
+.asset-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; cursor: pointer; transition: border-color 0.2s; }
+.asset-card:hover { border-color: var(--accent); }
+
+.flex-row { display: flex; gap: 16px; flex-wrap: wrap; }
+.flex-col { display: flex; flex-direction: column; }
+
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.detail-cell { background: var(--bg); border-radius: 8px; padding: 8px 12px; }
+.detail-cell .label { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; }
+.detail-cell .value { font-size: 13px; color: var(--text); font-weight: 500; margin-top: 2px; }
+
+.info-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.info-row .k { font-size: 13px; color: var(--text-muted); }
+.info-row .v { font-size: 13px; color: var(--text); font-weight: 500; }
+
+.action-btn { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 18px; cursor: pointer; text-align: left; transition: border-color 0.2s; width: 100%; }
+.action-btn:hover { border-color: var(--accent); }
+.action-btn .title { font-size: 14px; font-weight: 600; color: var(--text); }
+.action-btn .desc { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+/* QR Scanner */
+.scanner-frame { width: 240px; height: 240px; border-radius: 16px; border: 3px dashed var(--border); display: flex; align-items: center; justify-content: center; position: relative; transition: all 0.3s; }
+.scanner-frame.scanning { border-color: var(--accent); background: var(--accent-glow); }
+.corner { position: absolute; width: 24px; height: 24px; border-color: var(--accent); border-style: solid; }
+.corner.tl { top: -2px; left: -2px; border-width: 3px 0 0 3px; border-radius: 8px 0 0 0; }
+.corner.tr { top: -2px; right: -2px; border-width: 3px 3px 0 0; border-radius: 0 8px 0 0; }
+.corner.bl { bottom: -2px; left: -2px; border-width: 0 0 3px 3px; border-radius: 0 0 0 8px; }
+.corner.br { bottom: -2px; right: -2px; border-width: 0 3px 3px 0; border-radius: 0 0 8px 0; }
+
+/* Checklist */
+.checklist-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--bg); border-radius: 8px; border: 1px solid var(--border); }
+.checklist-item .label { flex: 1; font-size: 13px; color: var(--text); }
+.check-btn { padding: 4px 12px; border-radius: 6px; border: 1px solid var(--border); background: transparent; font-size: 12px; font-weight: 600; cursor: pointer; }
+.check-btn.pass { border-color: var(--success); background: var(--success-bg); color: var(--success); }
+.check-btn.fail { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+.check-input { width: 80px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 13px; outline: none; }
+.check-input-wide { width: 180px; }
+
+.progress-bar { height: 4px; background: var(--border); border-radius: 2px; margin-bottom: 20px; }
+.progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.3s; }
+
+.skill-tag { font-size: 10px; padding: 2px 6px; border-radius: 4px; background: var(--accent-glow); color: var(--accent); }
+.skill-tag-lg { font-size: 11px; padding: 3px 10px; border-radius: 6px; font-weight: 500; }
+
+.stat-box { flex: 1; background: var(--bg); border-radius: 8px; padding: 10px 14px; text-align: center; }
+.stat-box .num { font-size: 20px; font-weight: 700; color: var(--text); }
+.stat-box .lbl { font-size: 11px; color: var(--text-dim); }
+
+/* Toast */
+.toast { position: fixed; bottom: 24px; right: 24px; background: var(--card); border: 1px solid var(--accent); border-radius: 10px; padding: 12px 20px; font-size: 13px; color: var(--text); box-shadow: 0 8px 30px rgba(0,0,0,0.4); z-index: 1000; animation: fadeIn 0.3s; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .sidebar { width: 64px !important; }
+  .sidebar .logo-text, .sidebar .nav-label, .sidebar .user-info { display: none !important; }
+  .sidebar .nav-btn { padding: 10px 14px; justify-content: center; }
+  .sidebar .user-row { padding: 8px 14px; justify-content: center; }
+  .main { padding: 16px; }
+  .kpi-row { gap: 10px; }
+  .kpi-card { min-width: 140px; padding: 14px 16px; }
+  .kpi-value { font-size: 24px; }
+  .grid-assets { grid-template-columns: 1fr; }
+  .grid-team { grid-template-columns: 1fr; }
+  .flex-row { flex-direction: column; }
+  .search-box input { width: 160px; }
+}
+
+select { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 13px; outline: none; }
+select option { background: var(--card); color: var(--text); }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <!-- Sidebar -->
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header" onclick="toggleSidebar()">
+      <div class="logo-icon">QR</div>
+      <div class="logo-text">
+        <div class="title">QR-CMMS</div>
+        <div class="sub">Acute Automation</div>
+      </div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="sidebar-footer">
+      <div class="user-row">
+        <div class="avatar">AR</div>
+        <div class="user-info">
+          <div style="font-size:12px;font-weight:500;color:var(--text)">Anandaraja</div>
+          <div style="font-size:10px;color:var(--text-dim)">Director</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main" id="main"></div>
+</div>
+
+<div class="toast" id="toast" style="display:none"></div>
+
+<script>
+// ══════════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════════
+const SITES = [
+  { id:"s1", name:"Changi East Depot", address:"20 Changi North Crescent", buildings:3, assets:47, openWO:8 },
+  { id:"s2", name:"DSO National Laboratories", address:"12 Science Park Drive", buildings:2, assets:32, openWO:3 },
+  { id:"s3", name:"NUH Medical Centre", address:"5 Lower Kent Ridge Rd", buildings:1, assets:28, openWO:5 },
+  { id:"s4", name:"JCET Singapore", address:"81 Science Park Drive", buildings:1, assets:19, openWO:2 },
+];
+
+const ASSETS = [
+  { id:"a1", tag:"AA-CED-AHU-001", name:"AHU-01 Level 3 East", type:"AHU", site:"Changi East Depot", system:"ACMV", make:"Carrier", model:"39HQ-360", serial:"SG2024-AH-0871", status:"operational", criticality:"A", commissioned:"2024-03-15", warranty:"2027-03-15", lastPM:"2026-02-10", nextPM:"2026-03-10", qr:"maint.acuteautomation.com/asset/a1b2c3d4" },
+  { id:"a2", tag:"AA-CED-CH-001", name:"Chiller Plant #1", type:"Chiller", site:"Changi East Depot", system:"ACMV", make:"York", model:"YVAA-0350", serial:"SG2023-CH-4421", status:"operational", criticality:"A", commissioned:"2023-11-20", warranty:"2028-11-20", lastPM:"2026-01-25", nextPM:"2026-04-25", qr:"maint.acuteautomation.com/asset/e5f6g7h8" },
+  { id:"a3", tag:"AA-CED-PLC-001", name:"PLC Panel MCC Room B2", type:"PLC Panel", site:"Changi East Depot", system:"BAS", make:"Siemens", model:"S7-1500", serial:"SG2024-PL-2201", status:"operational", criticality:"A", commissioned:"2024-01-10", warranty:"2026-01-10", lastPM:"2026-03-01", nextPM:"2026-06-01", qr:"maint.acuteautomation.com/asset/i9j0k1l2" },
+  { id:"a4", tag:"AA-DSO-AHU-002", name:"AHU-02 Clean Room", type:"AHU", site:"DSO National Laboratories", system:"ACMV", make:"Daikin", model:"AHU-CR-200", serial:"SG2024-AH-1102", status:"attention", criticality:"A", commissioned:"2024-06-01", warranty:"2027-06-01", lastPM:"2026-02-28", nextPM:"2026-03-14", qr:"maint.acuteautomation.com/asset/m3n4o5p6" },
+  { id:"a5", tag:"AA-DSO-BMS-001", name:"BMS Controller Main", type:"BMS Controller", site:"DSO National Laboratories", system:"BAS", make:"Schneider", model:"AS-P", serial:"SG2023-BM-0055", status:"operational", criticality:"A", commissioned:"2023-09-15", warranty:"2026-09-15", lastPM:"2026-02-15", nextPM:"2026-05-15", qr:"maint.acuteautomation.com/asset/q7r8s9t0" },
+  { id:"a6", tag:"AA-NUH-CT-001", name:"Cooling Tower #1", type:"Cooling Tower", site:"NUH Medical Centre", system:"ACMV", make:"Baltimore Aircoil", model:"FXV-412", serial:"SG2022-CT-0398", status:"fault", criticality:"A", commissioned:"2022-08-01", warranty:"2025-08-01", lastPM:"2026-01-20", nextPM:"2026-03-20", qr:"maint.acuteautomation.com/asset/u1v2w3x4" },
+  { id:"a7", tag:"AA-NUH-VFD-003", name:"VFD Pump P3", type:"VFD", site:"NUH Medical Centre", system:"ACMV", make:"ABB", model:"ACS580-01", serial:"SG2023-VF-1187", status:"operational", criticality:"B", commissioned:"2023-04-10", warranty:"2026-04-10", lastPM:"2026-02-25", nextPM:"2026-05-25", qr:"maint.acuteautomation.com/asset/y5z6a7b8" },
+  { id:"a8", tag:"AA-JCT-FAP-001", name:"Fire Alarm Panel Zone A", type:"Fire Alarm Panel", site:"JCET Singapore", system:"Fire Protection", make:"Notifier", model:"NFS2-3030", serial:"SG2024-FA-0241", status:"operational", criticality:"A", commissioned:"2024-02-20", warranty:"2027-02-20", lastPM:"2026-03-05", nextPM:"2026-06-05", qr:"maint.acuteautomation.com/asset/c9d0e1f2" },
+  { id:"a9", tag:"AA-CED-PMP-002", name:"CHWP-02 Chilled Water Pump", type:"Pump", site:"Changi East Depot", system:"ACMV", make:"Grundfos", model:"NK 100-200", serial:"SG2024-PM-0765", status:"operational", criticality:"B", commissioned:"2024-03-15", warranty:"2027-03-15", lastPM:"2026-02-20", nextPM:"2026-05-20", qr:"maint.acuteautomation.com/asset/g3h4i5j6" },
+  { id:"a10", tag:"AA-NUH-SWB-001", name:"Main Switchboard MSB-1", type:"Switchboard", site:"NUH Medical Centre", system:"Electrical", make:"Schneider", model:"Prisma iPM", serial:"SG2022-SW-0112", status:"operational", criticality:"A", commissioned:"2022-07-01", warranty:"2025-07-01", lastPM:"2026-01-15", nextPM:"2026-04-15", qr:"maint.acuteautomation.com/asset/k7l8m9n0" },
+];
+
+const WORK_ORDERS = [
+  { id:"WO-2026-0142", asset:"AA-CED-AHU-001", assetName:"AHU-01 Level 3 East", site:"Changi East Depot", type:"PM", priority:"P3", status:"scheduled", assigned:"Raj Kumar", created:"2026-03-01", due:"2026-03-10", desc:"Quarterly PM: Filter inspection, belt tension, motor bearings, coil cleaning" },
+  { id:"WO-2026-0138", asset:"AA-NUH-CT-001", assetName:"Cooling Tower #1", site:"NUH Medical Centre", type:"CM", priority:"P1", status:"in_progress", assigned:"Dinesh M.", created:"2026-03-08", due:"2026-03-09", desc:"Abnormal vibration detected on CT fan motor. Bearing replacement required." },
+  { id:"WO-2026-0135", asset:"AA-DSO-AHU-002", assetName:"AHU-02 Clean Room", site:"DSO National Laboratories", type:"CM", priority:"P2", status:"parts_ordered", assigned:"Wei Lin", created:"2026-03-06", due:"2026-03-11", desc:"Supply air temperature deviation >2°C from setpoint. Chilled water valve actuator suspected." },
+  { id:"WO-2026-0130", asset:"AA-CED-PLC-001", assetName:"PLC Panel MCC Room B2", site:"Changi East Depot", type:"PM", priority:"P3", status:"completed", assigned:"Raj Kumar", created:"2026-02-25", due:"2026-03-01", desc:"Quarterly PM: CPU diagnostics, I/O module test, battery backup check, firmware review" },
+  { id:"WO-2026-0128", asset:"AA-JCT-FAP-001", assetName:"Fire Alarm Panel Zone A", site:"JCET Singapore", type:"Inspection", priority:"P2", status:"completed", assigned:"Priya S.", created:"2026-02-28", due:"2026-03-05", desc:"Annual fire alarm panel inspection. Zone test, detector test, battery condition." },
+  { id:"WO-2026-0141", asset:"AA-CED-CH-001", assetName:"Chiller Plant #1", site:"Changi East Depot", type:"PM", priority:"P3", status:"scheduled", assigned:"Dinesh M.", created:"2026-03-02", due:"2026-03-15", desc:"Monthly PM: Oil level, condenser approach temp, compressor hours, vibration readings" },
+  { id:"WO-2026-0139", asset:"AA-NUH-VFD-003", assetName:"VFD Pump P3", site:"NUH Medical Centre", type:"CM", priority:"P2", status:"open", assigned:"Unassigned", created:"2026-03-09", due:"2026-03-12", desc:"VFD showing intermittent overcurrent fault code F0003. Needs parameter check and motor inspection." },
+  { id:"WO-2026-0143", asset:"AA-NUH-SWB-001", assetName:"Main Switchboard MSB-1", site:"NUH Medical Centre", type:"PM", priority:"P2", status:"scheduled", assigned:"Priya S.", created:"2026-03-03", due:"2026-03-17", desc:"Annual thermal imaging survey, breaker operation test, earthing resistance measurement" },
+];
+
+const TEAM = [
+  { name:"Raj Kumar", role:"Senior Technician", skills:["ACMV","BAS","PLC"], active:3, completed:12 },
+  { name:"Wei Lin", role:"Technician", skills:["ACMV","Electrical"], active:2, completed:9 },
+  { name:"Dinesh M.", role:"Technician", skills:["ACMV","Chiller","Cooling Tower"], active:2, completed:11 },
+  { name:"Priya S.", role:"Technician", skills:["Fire Protection","Electrical","BMS"], active:2, completed:8 },
+];
+
+const PM_SCHEDULES = [
+  { asset:"AA-CED-AHU-001", name:"AHU-01 L3 East", freq:"Quarterly", nextDue:"2026-03-10", status:"due_today", checklist:"AHU Quarterly PM" },
+  { asset:"AA-DSO-AHU-002", name:"AHU-02 Clean Room", freq:"Monthly", nextDue:"2026-03-14", status:"upcoming", checklist:"AHU Monthly PM" },
+  { asset:"AA-CED-CH-001", name:"Chiller Plant #1", freq:"Monthly", nextDue:"2026-03-15", status:"upcoming", checklist:"Chiller Monthly PM" },
+  { asset:"AA-NUH-CT-001", name:"Cooling Tower #1", freq:"Bi-weekly", nextDue:"2026-03-20", status:"upcoming", checklist:"CT Bi-weekly PM" },
+  { asset:"AA-NUH-SWB-001", name:"MSB-1 Switchboard", freq:"Annual", nextDue:"2026-04-15", status:"upcoming", checklist:"Switchboard Annual Inspection" },
+  { asset:"AA-CED-PLC-001", name:"PLC Panel MCC B2", freq:"Quarterly", nextDue:"2026-06-01", status:"on_track", checklist:"PLC Quarterly PM" },
+  { asset:"AA-DSO-BMS-001", name:"BMS Controller Main", freq:"Quarterly", nextDue:"2026-05-15", status:"on_track", checklist:"BMS Quarterly PM" },
+  { asset:"AA-JCT-FAP-001", name:"Fire Alarm Panel A", freq:"Annual", nextDue:"2026-06-05", status:"on_track", checklist:"FAP Annual Inspection" },
+];
+
+// ══════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════
+const STATUS_CFG = {
+  operational:{ label:"Operational", c:"var(--success)", bg:"var(--success-bg)" },
+  attention:{ label:"Needs Attention", c:"var(--warning)", bg:"var(--warning-bg)" },
+  fault:{ label:"Fault", c:"var(--danger)", bg:"var(--danger-bg)" },
+  offline:{ label:"Offline", c:"var(--text-dim)", bg:"rgba(100,116,139,0.12)" }
+};
+const WO_STATUS_CFG = {
+  open:{ label:"Open", c:"var(--danger)", bg:"var(--danger-bg)" },
+  scheduled:{ label:"Scheduled", c:"var(--accent)", bg:"var(--accent-glow)" },
+  in_progress:{ label:"In Progress", c:"var(--warning)", bg:"var(--warning-bg)" },
+  parts_ordered:{ label:"Parts Ordered", c:"var(--info)", bg:"var(--info-bg)" },
+  completed:{ label:"Completed", c:"var(--success)", bg:"var(--success-bg)" },
+  verified:{ label:"Verified", c:"var(--success)", bg:"var(--success-bg)" }
+};
+const PRIO_CFG = { P1:{ label:"P1 Critical", c:"var(--danger)" }, P2:{ label:"P2 Major", c:"var(--warning)" }, P3:{ label:"P3 Minor", c:"var(--accent)" }, P4:{ label:"P4 Routine", c:"var(--text-muted)" } };
+const PM_STATUS_CFG = {
+  overdue:{ label:"Overdue", c:"var(--danger)", bg:"var(--danger-bg)" },
+  due_today:{ label:"Due Today", c:"var(--warning)", bg:"var(--warning-bg)" },
+  upcoming:{ label:"Upcoming", c:"var(--accent)", bg:"var(--accent-glow)" },
+  on_track:{ label:"On Track", c:"var(--success)", bg:"var(--success-bg)" }
+};
+
+function badge(cfg){ return `<span class="badge" style="color:${cfg.c};background:${cfg.bg}"><span class="dot" style="background:${cfg.c}"></span>${cfg.label}</span>`; }
+function prioBadge(p){ const pr=PRIO_CFG[p]; return `<span class="priority-badge" style="color:${pr.c};border:1px solid ${pr.c}30;background:${pr.c}15">${pr.label}</span>`; }
+function woTypeBadge(t){ const m={CM:["var(--danger)","var(--danger-bg)"],PM:["var(--accent)","var(--accent-glow)"],Inspection:["var(--info)","var(--info-bg)"]}; const [c,bg]=m[t]||m.PM; return `<span style="font-size:11px;padding:2px 8px;border-radius:4px;background:${bg};color:${c}">${t}</span>`; }
+function esc(s){ return s.replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+// SVG Icons
+const IC = {
+  dashboard:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/></svg>',
+  assets:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>',
+  workorders:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
+  schedule:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+  qrscan:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="3" height="3"/></svg>',
+  team:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>',
+  search:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+  back:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+  clock:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+  pin:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+};
+
+// ══════════════════════════════════════════════
+// QR CODE GENERATOR
+// ══════════════════════════════════════════════
+function generateQR(data, size){
+  const m=21, cs=size/(m+2); let cells='';
+  let hash=0;
+  for(let i=0;i<data.length;i++) hash=((hash<<5)-hash+data.charCodeAt(i))|0;
+  const rng=(i,j)=>Math.abs(((hash*(i*31+j*17+7))>>3)%100)>40;
+  const isFP=(r,c)=>(r<7&&c<7)||(r<7&&c>=m-7)||(r>=m-7&&c<7);
+  const isFI=(r,c)=>{
+    const origins=[[0,0],[0,m-7],[m-7,0]];
+    for(const[or,oc]of origins){
+      if(r>=or&&r<or+7&&c>=oc&&c<oc+7){
+        const lr=r-or,lc=c-oc;
+        if(lr===0||lr===6||lc===0||lc===6)return true;
+        if(lr>=2&&lr<=4&&lc>=2&&lc<=4)return true;
+        return false;
+      }
+    }
+    return false;
+  };
+  for(let r=0;r<m;r++) for(let c=0;c<m;c++){
+    const filled=isFP(r,c)?isFI(r,c):rng(r,c);
+    if(filled) cells+=`<rect x="${(c+1)*cs}" y="${(r+1)*cs}" width="${cs}" height="${cs}" rx="1" fill="var(--text)"/>`;
+  }
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="background:white;border-radius:8px">${cells}</svg>`;
+}
+
+// ══════════════════════════════════════════════
+// APP STATE
+// ══════════════════════════════════════════════
+let state = { page:'dashboard', assetFilter:'all', woFilter:'all', search:'', selectedAsset:null, showChecklist:false, checklistData:null };
+
+function toast(msg){ const el=document.getElementById('toast'); el.textContent=msg; el.style.display='block'; setTimeout(()=>el.style.display='none',3000); }
+
+function setState(updates){ Object.assign(state, updates); render(); }
+
+function toggleSidebar(){ document.getElementById('sidebar').classList.toggle('collapsed'); }
+
+// ══════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════
+const NAV_ITEMS = [
+  { id:'dashboard', label:'Dashboard', icon:IC.dashboard },
+  { id:'assets', label:'Assets', icon:IC.assets },
+  { id:'workorders', label:'Work Orders', icon:IC.workorders },
+  { id:'schedule', label:'PM Schedule', icon:IC.schedule },
+  { id:'qrscan', label:'QR Scanner', icon:IC.qrscan },
+  { id:'team', label:'Team', icon:IC.team },
+];
+
+function renderNav(){
+  document.getElementById('nav').innerHTML = NAV_ITEMS.map(n=>
+    `<button class="nav-btn ${state.page===n.id?'active':''}" onclick="setState({page:'${n.id}',selectedAsset:null,showChecklist:false,search:''})">
+      <span class="icon">${n.icon}</span><span class="nav-label">${n.label}</span>
+    </button>`
+  ).join('');
+}
+
+// ══════════════════════════════════════════════
+// PAGE RENDERERS
+// ══════════════════════════════════════════════
+
+function renderDashboard(){
+  const openWO = WORK_ORDERS.filter(w=>w.status!=='completed'&&w.status!=='verified').length;
+  const p1 = WORK_ORDERS.filter(w=>w.priority==='P1'&&w.status!=='completed').length;
+  const pmDue = PM_SCHEDULES.filter(p=>p.status==='due_today'||p.status==='overdue').length;
+
+  let h = `<div class="section-gap"><h1 class="page-title">Director Dashboard</h1><p class="page-sub">Acute Automation — QR-CMMS Overview • 11 March 2026</p></div>`;
+
+  // KPIs
+  h += `<div class="kpi-row">
+    ${kpi('Total Assets',ASSETS.length,SITES.length+' sites','var(--accent)')}
+    ${kpi('Open Work Orders',openWO,p1+' critical (P1)',p1>0?'var(--danger)':'var(--accent)')}
+    ${kpi('PM Compliance','87%',pmDue+' due today','var(--success)')}
+    ${kpi('MTTR (Avg)','4.2h','↓ 12% vs last month','var(--success)')}
+  </div>`;
+
+  // Sites table
+  h += `<div class="card"><div class="card-header"><h3>Site Overview</h3></div><table><thead><tr>
+    <th>Site</th><th>Buildings</th><th>Assets</th><th>Open WO</th><th></th></tr></thead><tbody>`;
+  SITES.forEach(s=>{
+    h += `<tr class="clickable" onclick="setState({page:'assets',assetFilter:'${s.name}',selectedAsset:null})">
+      <td><div style="font-size:14px;font-weight:500;color:var(--text)">${s.name}</div><div style="font-size:12px;color:var(--text-dim);margin-top:2px">${s.address}</div></td>
+      <td>${s.buildings}</td><td>${s.assets}</td>
+      <td><span style="font-weight:600;color:${s.openWO>5?'var(--warning)':'var(--text)'}">${s.openWO}</span></td>
+      <td><button class="btn btn-outline btn-sm" onclick="event.stopPropagation();setState({page:'assets',assetFilter:'${s.name}',selectedAsset:null})">View Assets →</button></td>
+    </tr>`;
+  });
+  h += `</tbody></table></div>`;
+
+  // Active WOs + Team
+  h += `<div class="flex-row">`;
+  // Active WOs
+  h += `<div style="flex:2;min-width:400px" class="card"><div class="card-header"><h3>Active Work Orders</h3><button class="link" onclick="setState({page:'workorders'})">View All →</button></div>`;
+  WORK_ORDERS.filter(w=>w.status!=='completed'&&w.status!=='verified').slice(0,5).forEach(wo=>{
+    h += `<div style="padding:12px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;cursor:pointer" class="clickable" onclick="openAssetFromWO('${wo.asset}')">
+      <div style="flex:1"><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+        <span style="font-size:13px;font-weight:600;color:var(--text)">${wo.id}</span>${prioBadge(wo.priority)} ${badge(WO_STATUS_CFG[wo.status])}
+      </div><div style="font-size:12px;color:var(--text-muted)">${wo.assetName} • ${wo.site}</div></div>
+      <div style="font-size:12px;color:var(--text-dim)">${wo.assigned}</div>
+    </div>`;
+  });
+  h += `</div>`;
+
+  // Team
+  h += `<div style="flex:1;min-width:280px" class="card"><div class="card-header"><h3>Team Workload</h3></div>`;
+  TEAM.forEach(t=>{
+    h += `<div style="padding:12px 20px;border-bottom:1px solid var(--border)">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+        <div><div style="font-size:13px;font-weight:500;color:var(--text)">${t.name}</div><div style="font-size:11px;color:var(--text-dim)">${t.role}</div></div>
+        <div style="text-align:right"><div style="font-size:13px;font-weight:600;color:${t.active>2?'var(--warning)':'var(--text)'}">${t.active} active</div><div style="font-size:11px;color:var(--text-dim)">${t.completed} done</div></div>
+      </div>
+      <div style="display:flex;gap:4px">${t.skills.map(s=>`<span class="skill-tag">${s}</span>`).join('')}</div>
+    </div>`;
+  });
+  h += `</div></div>`;
+
+  return h;
+}
+
+function kpi(title,value,sub,color){
+  return `<div class="kpi-card"><div class="orb" style="background:${color}"></div>
+    <div class="kpi-label">${title}</div><div class="kpi-value">${value}</div>
+    <div class="kpi-sub" style="color:${color}">${sub}</div></div>`;
+}
+
+function renderAssets(){
+  if(state.selectedAsset) return renderAssetDetail(state.selectedAsset);
+
+  const sites = ['all',...new Set(ASSETS.map(a=>a.site))];
+  const filtered = ASSETS.filter(a=>
+    (state.assetFilter==='all'||a.site===state.assetFilter) &&
+    (!state.search || a.name.toLowerCase().includes(state.search.toLowerCase()) || a.tag.toLowerCase().includes(state.search.toLowerCase()) || a.type.toLowerCase().includes(state.search.toLowerCase()))
+  );
+
+  let h = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px">
+    <h1 class="page-title">Asset Registry</h1>
+    <div style="display:flex;gap:10px;align-items:center">
+      <div class="search-box">${IC.search}<input placeholder="Search assets..." value="${esc(state.search)}" oninput="setState({search:this.value})"></div>
+      <select onchange="setState({assetFilter:this.value})">${sites.map(s=>`<option value="${s}" ${state.assetFilter===s?'selected':''}>${s==='all'?'All Sites':s}</option>`).join('')}</select>
+    </div>
+  </div>`;
+
+  h += `<div class="grid grid-assets">`;
+  filtered.forEach(a=>{
+    const st = STATUS_CFG[a.status];
+    h += `<div class="asset-card" onclick="setState({selectedAsset:ASSETS.find(x=>x.id==='${a.id}')})">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px">
+        <div><div style="font-size:15px;font-weight:600;color:var(--text)">${a.name}</div>
+          <div style="font-size:12px;color:var(--text-dim);margin-top:2px">${a.tag}</div></div>
+        ${badge(st)}
+      </div>
+      <div style="display:flex;gap:16px;font-size:12px;color:var(--text-muted);margin-bottom:10px">
+        <span>${a.type}</span><span>•</span><span>${a.make} ${a.model}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="display:flex;align-items:center;gap:4px;font-size:12px;color:var(--text-dim)">${IC.pin} ${a.site}</div>
+        <div style="display:flex;align-items:center;gap:4px;font-size:12px;color:var(--text-dim)">${IC.clock} Next PM: ${a.nextPM}</div>
+      </div>
+    </div>`;
+  });
+  h += `</div>`;
+  return h;
+}
+
+function renderAssetDetail(a){
+  const assetWOs = WORK_ORDERS.filter(w=>w.asset===a.tag);
+  const st = STATUS_CFG[a.status];
+
+  let h = `<div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+    <button class="btn btn-outline" style="padding:6px 8px;display:flex" onclick="setState({selectedAsset:null,showChecklist:false})">${IC.back}</button>
+    <div><h2 style="font-size:20px;color:var(--text);margin:0">${a.name}</h2>
+      <span style="font-size:13px;color:var(--text-muted)">${a.tag} • ${a.site}</span></div>
+    ${badge(st)}
+  </div>`;
+
+  h += `<div class="flex-row" style="margin-bottom:20px">`;
+  // Info + QR
+  h += `<div style="flex:2;min-width:380px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px">
+    <div style="display:flex;gap:24px">
+      <div style="flex:1">
+        <h3 style="margin:0 0 16px;font-size:14px;font-weight:600;color:var(--text);text-transform:uppercase;letter-spacing:0.5px">Asset Details</h3>`;
+  [["Type",a.type],["System",a.system],["Make",a.make],["Model",a.model],["Serial No.",a.serial],["Criticality","Class "+a.criticality],["Commissioned",a.commissioned],["Warranty Expiry",a.warranty],["Last PM",a.lastPM],["Next PM",a.nextPM]].forEach(([k,v])=>{
+    h += `<div class="info-row"><span class="k">${k}</span><span class="v">${v}</span></div>`;
+  });
+  h += `</div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
+      ${generateQR(a.qr, 140)}
+      <span style="font-size:10px;color:var(--text-dim);text-align:center;max-width:140px;word-break:break-all">${a.qr}</span>
+      <button class="btn btn-outline btn-sm" onclick="toast('QR code downloaded')">Download QR</button>
+    </div>
+  </div></div>`;
+
+  // Actions
+  h += `<div style="flex:1;min-width:240px;display:flex;flex-direction:column;gap:12px">`;
+  [
+    {l:"Create Work Order",d:"Report fault or schedule task",fn:"toast('Work order form opened')"},
+    {l:"Run PM Checklist",d:"Execute preventive maintenance",fn:"initChecklist('"+a.name.replace(/'/g,"\\'")+"')"},
+    {l:"Upload Document",d:"Add manual, drawing, or photo",fn:"toast('Upload dialog opened')"},
+    {l:"View History",d:"Full maintenance timeline",fn:"toast('Showing maintenance history')"},
+  ].forEach(act=>{
+    h += `<button class="action-btn" onclick="${act.fn}"><div class="title">${act.l}</div><div class="desc">${act.d}</div></button>`;
+  });
+  h += `</div></div>`;
+
+  // Checklist
+  if(state.showChecklist){
+    h += renderChecklist(a.name);
+  }
+
+  // WO History
+  h += `<div class="card"><div class="card-header"><h3>Work Order History</h3></div>`;
+  if(assetWOs.length===0){
+    h += `<div style="padding:24px;text-align:center;color:var(--text-dim);font-size:13px">No work orders found for this asset.</div>`;
+  } else {
+    assetWOs.forEach(wo=>{
+      h += `<div style="padding:12px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px">
+        <div style="flex:1"><div style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:13px;font-weight:600;color:var(--text)">${wo.id}</span>${woTypeBadge(wo.type)} ${badge(WO_STATUS_CFG[wo.status])}
+        </div><div style="font-size:12px;color:var(--text-muted);margin-top:4px">${wo.desc}</div></div>
+        <div style="text-align:right"><div style="font-size:12px;color:var(--text-dim)">${wo.assigned}</div>
+          <div style="font-size:11px;color:var(--text-dim)">Due: ${wo.due}</div></div>
+      </div>`;
+    });
+  }
+  h += `</div>`;
+  return h;
+}
+
+// ── Checklist ──
+let checklistState = [];
+function initChecklist(assetName){
+  checklistState = [
+    {label:"Visual inspection of unit exterior", type:"pf", value:null},
+    {label:"Filter condition check", type:"pf", value:null},
+    {label:"Belt tension measurement (mm)", type:"num", value:""},
+    {label:"Motor bearing temperature (°C)", type:"num", value:""},
+    {label:"Supply air temperature (°C)", type:"num", value:""},
+    {label:"Coil cleaning performed", type:"pf", value:null},
+    {label:"Drain pan condition", type:"pf", value:null},
+    {label:"VFD parameters recorded", type:"pf", value:null},
+    {label:"Photo of nameplate", type:"photo", value:false},
+    {label:"Additional remarks", type:"text", value:""},
+  ];
+  state.showChecklist = true;
+  state._checklistAsset = assetName;
+  render();
+}
+
+function checkVal(i,v){ checklistState[i].value=v; render(); }
+
+function renderChecklist(assetName){
+  const items = checklistState;
+  const done = items.filter(c=> c.type==='pf'?c.value!==null : c.type==='num'?c.value!=='' : c.type==='photo'?c.value : true).length;
+  const pct = Math.round((done/items.length)*100);
+
+  let h = `<div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px;margin-bottom:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+      <div><h3 style="margin:0;color:var(--text);font-size:16px">PM Checklist Execution</h3>
+        <p style="margin:4px 0 0;color:var(--text-muted);font-size:13px">${assetName}</p></div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <span style="font-size:13px;color:var(--accent)">${done}/${items.length} completed</span>
+        <button class="btn btn-outline" style="padding:4px 8px" onclick="setState({showChecklist:false})">✕</button>
+      </div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+    <div style="display:flex;flex-direction:column;gap:12px">`;
+
+  items.forEach((c,i)=>{
+    h += `<div class="checklist-item"><span class="label">${i+1}. ${c.label}</span>`;
+    if(c.type==='pf'){
+      h += `<div style="display:flex;gap:6px">
+        <button class="check-btn ${c.value==='pass'?'pass':''}" onclick="checkVal(${i},'pass')">Pass</button>
+        <button class="check-btn ${c.value==='fail'?'fail':''}" onclick="checkVal(${i},'fail')">Fail</button></div>`;
+    } else if(c.type==='num'){
+      h += `<input type="number" class="check-input" value="${c.value}" placeholder="0.0" oninput="checkVal(${i},this.value)">`;
+    } else if(c.type==='photo'){
+      h += `<button class="check-btn ${c.value?'pass':''}" onclick="checkVal(${i},${!c.value})">${c.value?'✓ Captured':'📷 Capture'}</button>`;
+    } else {
+      h += `<input type="text" class="check-input check-input-wide" value="${esc(c.value)}" placeholder="Type here..." oninput="checkVal(${i},this.value)">`;
+    }
+    h += `</div>`;
+  });
+
+  const allDone = done===items.length;
+  h += `</div>
+    <div style="display:flex;gap:12px;margin-top:20px">
+      <button class="btn btn-outline" style="flex:1" onclick="toast('Draft saved')">Save Draft</button>
+      <button class="btn" style="flex:1;background:${allDone?'var(--accent)':'var(--border)'};color:${allDone?'var(--white)':'var(--text-dim)'}" ${allDone?'onclick="toast(\'Work order submitted and closed\')"':''}>Submit & Close WO</button>
+    </div></div>`;
+  return h;
+}
+
+// ── Work Orders ──
+function renderWorkOrders(){
+  const filters = ['all','open','scheduled','in_progress','parts_ordered','completed'];
+  const filtered = WORK_ORDERS.filter(w=>
+    (state.woFilter==='all'||w.status===state.woFilter) &&
+    (!state.search||w.id.toLowerCase().includes(state.search.toLowerCase())||w.assetName.toLowerCase().includes(state.search.toLowerCase()))
+  );
+
+  let h = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px">
+    <h1 class="page-title">Work Orders</h1>
+    <button class="btn btn-primary" onclick="toast('New work order form opened')">+ New Work Order</button>
+  </div>`;
+
+  h += `<div class="filters">${filters.map(f=>{
+    const cnt = f==='all'?'':` (${WORK_ORDERS.filter(w=>w.status===f).length})`;
+    return `<button class="filter-btn ${state.woFilter===f?'active':''}" onclick="setState({woFilter:'${f}'})">${f==='all'?'All':f.replace(/_/g,' ')}${cnt}</button>`;
+  }).join('')}</div>`;
+
+  h += `<div class="card"><table><thead><tr><th>WO #</th><th>Asset</th><th>Type</th><th>Priority</th><th>Status</th><th>Assigned</th><th>Due Date</th></tr></thead><tbody>`;
+  filtered.forEach(wo=>{
+    const overdue = new Date(wo.due)<new Date('2026-03-10')&&wo.status!=='completed';
+    h += `<tr class="clickable" onclick="openAssetFromWO('${wo.asset}')">
+      <td style="font-weight:600;color:var(--text)">${wo.id}</td>
+      <td><div style="color:var(--text)">${wo.assetName}</div><div style="font-size:11px;color:var(--text-dim)">${wo.site}</div></td>
+      <td>${woTypeBadge(wo.type)}</td><td>${prioBadge(wo.priority)}</td><td>${badge(WO_STATUS_CFG[wo.status])}</td>
+      <td style="color:${wo.assigned==='Unassigned'?'var(--warning)':'var(--text)'}">${wo.assigned}</td>
+      <td style="color:${overdue?'var(--danger)':'var(--text)'};font-weight:${overdue?'600':'400'}">${wo.due}${overdue?' ⚠':''}</td>
+    </tr>`;
+  });
+  h += `</tbody></table></div>`;
+  return h;
+}
+
+// ── PM Schedule ──
+function renderSchedule(){
+  let h = `<h1 class="page-title" style="margin-bottom:20px">PM Schedule</h1>`;
+  h += `<div class="kpi-row">
+    ${kpi('Due Today',PM_SCHEDULES.filter(p=>p.status==='due_today').length,'','var(--warning)')}
+    ${kpi('Upcoming (7d)',PM_SCHEDULES.filter(p=>p.status==='upcoming').length,'','var(--accent)')}
+    ${kpi('On Track',PM_SCHEDULES.filter(p=>p.status==='on_track').length,'','var(--success)')}
+    ${kpi('Overdue',PM_SCHEDULES.filter(p=>p.status==='overdue').length,'','var(--danger)')}
+  </div>`;
+
+  h += `<div class="card"><table><thead><tr><th>Asset Tag</th><th>Asset Name</th><th>Frequency</th><th>Checklist</th><th>Next Due</th><th>Status</th></tr></thead><tbody>`;
+  PM_SCHEDULES.forEach(pm=>{
+    h += `<tr class="clickable" onclick="openAssetFromTag('${pm.asset}')">
+      <td style="font-weight:500;color:var(--accent)">${pm.asset}</td>
+      <td style="color:var(--text)">${pm.name}</td>
+      <td style="color:var(--text-muted)">${pm.freq}</td>
+      <td style="color:var(--text-muted)">${pm.checklist}</td>
+      <td style="color:var(--text)">${pm.nextDue}</td>
+      <td>${badge(PM_STATUS_CFG[pm.status])}</td>
+    </tr>`;
+  });
+  h += `</tbody></table></div>`;
+  return h;
+}
+
+// ── QR Scanner ──
+let scanResult = null;
+function renderQRScan(){
+  let h = `<h1 class="page-title" style="margin-bottom:24px">QR Scanner</h1>`;
+  h += `<div class="flex-row">`;
+
+  // Scanner
+  h += `<div style="flex:1;min-width:300px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px;display:flex;flex-direction:column;align-items:center;gap:20px">
+    <div class="scanner-frame" id="scannerFrame">
+      <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+      <div style="text-align:center"><div style="transform:scale(2);margin-bottom:16px;opacity:0.4">${IC.qrscan}</div>
+        <div style="font-size:13px;color:var(--text-dim)">Point camera at QR code</div></div>
+    </div>
+    <div style="width:100%;text-align:center">
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">Or enter asset tag manually:</p>
+      <div style="display:flex;gap:8px">
+        <input id="qrInput" placeholder="e.g. AA-CED-AHU-001" style="flex:1;padding:10px 14px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:13px;outline:none" onkeydown="if(event.key==='Enter')simulateScan()">
+        <button class="btn btn-primary" onclick="simulateScan()">Look Up</button>
+      </div>
+    </div>
+    <div style="width:100%">
+      <p style="font-size:12px;color:var(--text-dim);margin-bottom:8px">Quick scan (tap to simulate):</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        ${ASSETS.slice(0,4).map(a=>`<button class="btn btn-outline btn-sm" onclick="document.getElementById('qrInput').value='${a.tag}';simulateScan()">${a.tag}</button>`).join('')}
+      </div>
+    </div>
+  </div>`;
+
+  // Result
+  if(scanResult){
+    const a = scanResult;
+    const st = STATUS_CFG[a.status];
+    h += `<div style="flex:1;min-width:300px;background:var(--card);border:1px solid var(--accent)30;border-radius:12px;padding:24px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px">
+        <div><div style="font-size:11px;color:var(--success);font-weight:600;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">✓ Asset Found</div>
+          <h3 style="margin:0;font-size:18px;color:var(--text)">${a.name}</h3>
+          <span style="font-size:13px;color:var(--text-muted)">${a.tag}</span></div>
+        ${badge(st)}
+      </div>
+      <div class="detail-grid" style="margin-bottom:20px">
+        ${[["Type",a.type],["Site",a.site],["Make",a.make],["Model",a.model],["Next PM",a.nextPM],["Criticality","Class "+a.criticality]].map(([k,v])=>
+          `<div class="detail-cell"><div class="label">${k}</div><div class="value">${v}</div></div>`
+        ).join('')}
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-primary" style="flex:1" onclick="setState({page:'assets',selectedAsset:ASSETS.find(x=>x.id==='${a.id}')})">Full Profile →</button>
+        <button class="btn" style="flex:1;border:1px solid var(--warning);background:transparent;color:var(--warning)" onclick="toast('Work order created')">Report Fault</button>
+      </div>
+    </div>`;
+  }
+  h += `</div>`;
+  return h;
+}
+
+function simulateScan(){
+  const tag = document.getElementById('qrInput').value.trim();
+  if(!tag){ toast('Please enter an asset tag'); return; }
+  const frame = document.getElementById('scannerFrame');
+  if(frame) frame.classList.add('scanning');
+  setTimeout(()=>{
+    const found = ASSETS.find(a=>a.tag.toLowerCase()===tag.toLowerCase()||a.id===tag);
+    scanResult = found||null;
+    if(found) toast('Asset found: '+found.name); else toast('Asset not found');
+    render();
+  }, 600);
+}
+
+// ── Team ──
+function renderTeam(){
+  let h = `<h1 class="page-title" style="margin-bottom:20px">Team Overview</h1>`;
+  h += `<div class="grid grid-team">`;
+  TEAM.forEach(t=>{
+    const rate = Math.round(t.completed/(t.completed+t.active)*100);
+    h += `<div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px">
+        <div>
+          <div class="avatar" style="width:40px;height:40px;font-size:16px;margin-bottom:10px">${t.name.charAt(0)}</div>
+          <div style="font-size:16px;font-weight:600;color:var(--text)">${t.name}</div>
+          <div style="font-size:12px;color:var(--text-muted)">${t.role}</div>
+        </div>
+        ${badge({label:t.active+' Active WOs',c:t.active>2?'var(--warning)':'var(--success)',bg:t.active>2?'var(--warning-bg)':'var(--success-bg)'})}
+      </div>
+      <div style="display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap">
+        ${t.skills.map(s=>`<span class="skill-tag skill-tag-lg">${s}</span>`).join('')}
+      </div>
+      <div style="display:flex;gap:16px">
+        <div class="stat-box"><div class="num">${t.active}</div><div class="lbl">Active</div></div>
+        <div class="stat-box"><div class="num" style="color:var(--success)">${t.completed}</div><div class="lbl">Completed</div></div>
+        <div class="stat-box"><div class="num" style="color:var(--accent)">${rate}%</div><div class="lbl">Rate</div></div>
+      </div>
+    </div>`;
+  });
+  h += `</div>`;
+  return h;
+}
+
+// ══════════════════════════════════════════════
+// GLOBAL ACTIONS
+// ══════════════════════════════════════════════
+function openAssetFromWO(tag){
+  const asset = ASSETS.find(a=>a.tag===tag);
+  if(asset) setState({page:'assets', selectedAsset:asset});
+}
+function openAssetFromTag(tag){
+  const asset = ASSETS.find(a=>a.tag===tag);
+  if(asset) setState({page:'assets', selectedAsset:asset});
+}
+
+// ══════════════════════════════════════════════
+// RENDER
+// ══════════════════════════════════════════════
+const PAGES = {
+  dashboard: renderDashboard,
+  assets: renderAssets,
+  workorders: renderWorkOrders,
+  schedule: renderSchedule,
+  qrscan: renderQRScan,
+  team: renderTeam,
+};
+
+function render(){
+  renderNav();
+  const fn = PAGES[state.page];
+  if(fn) document.getElementById('main').innerHTML = fn();
+}
+
+// Initial render
+render();
+</script>
+</body>
+</html>
